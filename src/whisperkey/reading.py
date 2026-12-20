@@ -8,10 +8,28 @@ from __future__ import annotations
 import html
 import re
 
+_THEMATIC_BREAK = re.compile(r" {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})")
+_DASH_UNDERLINE = re.compile(r" {0,3}-+[ \t]*")
+_BLOCK_PREFIX = re.compile(r"^[ \t]*(?:#{1,6}(?:[ \t]|$)|>|(?:[-*+]|\d+[.)])[ \t])")
+
+
+def _without_thematic_breaks(text: str) -> str:
+    lines: list[str] = []
+    for line in text.splitlines():
+        if _THEMATIC_BREAK.fullmatch(line):
+            previous = lines[-1] if lines else ""
+            # An uninterrupted dash line can underline the paragraph immediately above it.
+            if not (_DASH_UNDERLINE.fullmatch(line) and previous.strip()
+                    and not _BLOCK_PREFIX.match(previous)):
+                line = ""
+        lines.append(line)
+    return "\n".join(lines)
+
 
 def clean(text: str) -> str:
     """Markdown → plain speech: drop code, tables, links and markup."""
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = _without_thematic_breaks(text)
     text = "\n".join(s for s in text.splitlines() if not s.lstrip().startswith("|"))
     # Before the arrow rule, which would turn the closing "-->" into ", ".
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)

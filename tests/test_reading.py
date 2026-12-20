@@ -31,6 +31,17 @@ def test_clean_strips_markdown():
     assert sentences("A b. C d? E") == ["A b.", "C d?", "E"]
 
 
+def test_clean_drops_standalone_thematic_breaks():
+    for rule in ("---", "* * *", "___", "  - - -", "****"):
+        assert clean(f"one\n\n{rule}\n\ntwo") == "one\n\n\n\ntwo"
+    assert clean("# Title\n---\nBody") == "Title\n\nBody"
+
+
+def test_clean_keeps_setext_underline_and_literal_markers():
+    assert clean("Title\n---\nBody") == "Title\n---\nBody"
+    assert clean("2 * 3 and a---b") == "2 * 3 and a---b"
+
+
 def test_clean_reads_reference_links_without_their_definitions():
     assert clean("see [docs][1] now\n\n[1]: https://x.com") == "see docs now"
     raw = (
